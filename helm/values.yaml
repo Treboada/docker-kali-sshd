@@ -15,9 +15,9 @@ fullnameOverride: ""
 # Root password of the container.
 #
 # Leave auth.password empty and the chart generates a random 24 character
-# password on install, stores it in the chart-owned secret and prints it in the
-# release notes (`helm get notes <release>`). Upgrades reuse the password that
-# is already in that secret.
+# password on install and stores it in the chart-owned secret. Upgrades reuse
+# the password already in that secret. NOTES.txt does not print it; read it
+# from the secret with kubectl.
 #
 # Set auth.password to choose it yourself, or point auth.existingSecret to a
 # secret you manage. Note that auth.password, like the generated one, ends up in
@@ -31,6 +31,24 @@ auth:
   password: ""
   existingSecret: ""
   secretKey: KALI_PASS
+  # Public keys allowed to log in as root, in authorized_keys format. One key
+  # per line; a file holding several keys works too, which is the sane way to
+  # pass them because it dodges --set quoting:
+  #
+  #   --set-file auth.authorizedKeys="$HOME/.ssh/id_ed25519.pub"
+  #
+  # They are rendered into a ConfigMap mounted at /root/.ssh. Public keys are
+  # public, hence a ConfigMap; use existingAuthorizedKeysSecret if you prefer
+  # to keep them in a secret you manage.
+  authorizedKeys: ""
+  # Name of an existing secret holding the same content. Takes precedence over
+  # authorizedKeys.
+  existingAuthorizedKeysSecret: ""
+  authorizedKeysSecretKey: authorized_keys
+  # Turn off PasswordAuthentication when keys are configured, through a drop-in
+  # in /etc/ssh/sshd_config.d. Ignored when there is no key, so it cannot lock
+  # you out by accident.
+  disablePasswordAuthentication: true
 
 # sshd port inside the container. KALI_PORT, containerPort and the Service
 # target port all derive from this value, so they cannot drift apart.
@@ -38,7 +56,7 @@ ssh:
   port: 10022
 
 service:
-  type: NodePort
+  type: ClusterIP
   # Service port. Defaults to ssh.port when empty.
   port: ""
   # Fixed NodePort. Leave empty to let Kubernetes allocate one.

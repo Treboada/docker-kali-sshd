@@ -1,0 +1,16 @@
+{{- if include "kali-sshd.passwordAuthDisabled" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kali-sshd.sshdConfigMapName" . }}
+  labels:
+    {{- include "kali-sshd.labels" . | nindent 4 }}
+data:
+  # The image ships "Include /etc/ssh/sshd_config.d/*.conf" near the top of
+  # /etc/ssh/sshd_config, and the first value obtained wins, so this drop-in
+  # takes precedence over the rest of that file. Command line -o options still
+  # override both, which is how the entrypoint forces PermitRootLogin=yes.
+  10-kali-sshd.conf: |
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+{{- end }}

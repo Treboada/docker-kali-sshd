@@ -11,10 +11,16 @@ spec:
       {{- include "kali-sshd.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- if or (not .Values.auth.existingSecret) .Values.podAnnotations }}
+      {{- if or (not .Values.auth.existingSecret) .Values.podAnnotations (include "kali-sshd.hasAuthorizedKeys" .) (include "kali-sshd.passwordAuthDisabled" .) }}
       annotations:
         {{- if not .Values.auth.existingSecret }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- if and (include "kali-sshd.hasAuthorizedKeys" .) (not .Values.auth.existingAuthorizedKeysSecret) }}
+        checksum/authorized-keys: {{ include (print $.Template.BasePath "/configmap-authorized-keys.yaml") . | sha256sum }}
+        {{- end }}
+        {{- if include "kali-sshd.passwordAuthDisabled" . }}
+        checksum/sshd-config: {{ include (print $.Template.BasePath "/configmap-sshd-config.yaml") . | sha256sum }}
         {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
@@ -59,6 +65,45 @@ spec:
           periodSeconds: 20
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
+        {{- if include "kali-sshd.hasAuthorizedKeys" . }}
+        volumeMounts:
+        # subPath keeps the image's /root/.ssh (0700) as the directory; a plain
+        # directory mount would land 0777 and StrictModes would reject the key.
+        - name: authorized-keys
+          mountPath: /root/.ssh/authorized_keys
+          subPath: authorized_keys
+          readOnly: true
+        {{- if include "kali-sshd.passwordAuthDisabled" . }}
+        - name: sshd-config
+          mountPath: /etc/ssh/sshd_config.d
+          readOnly: true
+        {{- end }}
+        {{- end }}
+      {{- if include "kali-sshd.hasAuthorizedKeys" . }}
+      volumes:
+      - name: authorized-keys
+        {{- if .Values.auth.existingAuthorizedKeysSecret }}
+        secret:
+          secretName: {{ .Values.auth.existingAuthorizedKeysSecret }}
+          defaultMode: 0600
+          items:
+          - key: {{ .Values.auth.authorizedKeysSecretKey }}
+            path: authorized_keys
+        {{- else }}
+        configMap:
+          name: {{ include "kali-sshd.authorizedKeysConfigMapName" . }}
+          defaultMode: 0600
+          items:
+          - key: authorized_keys
+            path: authorized_keys
+        {{- end }}
+      {{- if include "kali-sshd.passwordAuthDisabled" . }}
+      - name: sshd-config
+        configMap:
+          name: {{ include "kali-sshd.sshdConfigMapName" . }}
+          defaultMode: 0644
+      {{- end }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

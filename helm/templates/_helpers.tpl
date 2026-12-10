@@ -95,3 +95,39 @@ cluster, so plain helm template/--dry-run renders a new password every time.
 {{- end -}}
 {{- end -}}
 {{- end }}
+
+{{/*
+True when root SSH keys are configured, inline or through an existing secret.
+Whitespace-only input does not count.
+*/}}
+{{- define "kali-sshd.hasAuthorizedKeys" -}}
+{{- if or (trim .Values.auth.authorizedKeys) .Values.auth.existingAuthorizedKeysSecret -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
+Name of the ConfigMap that carries authorized_keys.
+*/}}
+{{- define "kali-sshd.authorizedKeysConfigMapName" -}}
+{{- printf "%s-authorized-keys" (include "kali-sshd.fullname" .) -}}
+{{- end }}
+
+{{/*
+Name of the ConfigMap that carries the sshd drop-in.
+*/}}
+{{- define "kali-sshd.sshdConfigMapName" -}}
+{{- printf "%s-sshd-config" (include "kali-sshd.fullname" .) -}}
+{{- end }}
+
+{{/*
+True when password authentication must be turned off. A key has to exist first,
+otherwise the switch would lock everybody out.
+*/}}
+{{- define "kali-sshd.passwordAuthDisabled" -}}
+{{- if .Values.auth.disablePasswordAuthentication -}}
+{{- if include "kali-sshd.hasAuthorizedKeys" . -}}
+true
+{{- end -}}
+{{- end -}}
+{{- end }}

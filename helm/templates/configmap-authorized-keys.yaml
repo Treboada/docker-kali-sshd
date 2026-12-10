@@ -1,0 +1,11 @@
+{{- if and (include "kali-sshd.hasAuthorizedKeys" .) (not .Values.auth.existingAuthorizedKeysSecret) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kali-sshd.authorizedKeysConfigMapName" . }}
+  labels:
+    {{- include "kali-sshd.labels" . | nindent 4 }}
+data:
+  authorized_keys: |
+    {{- .Values.auth.authorizedKeys | trim | nindent 4 }}
+{{- end }}
