@@ -93,8 +93,8 @@ helm install kali-sshd ./helm -n kali \
 `ssh.port`
 : Port sshd listens on, `10022` by default. Drives `KALI_PORT`, the container port and the Service target port, so they cannot drift apart.
 
-`service.type`, `service.port`, `service.nodePort`, `service.annotations`
-: Service shape (`ClusterIP` by default, so it is only reachable inside the cluster). `service.port` defaults to `ssh.port`; an empty `nodePort` lets the cluster allocate one.
+`service.type`, `service.port`, `service.nodePort`, `service.loadBalancerIP`, `service.externalIPs`, `service.annotations`, `service.labels`
+: Service shape (`ClusterIP` by default, so it is only reachable inside the cluster). `service.port` defaults to `ssh.port`; an empty `nodePort` lets the cluster allocate one. `service.labels` adds labels to the Service object and wins over the chart ones on collision; the selector is always the chart's own pod labels.
 
 `replicaCount`, `resources`, `nodeSelector`, `tolerations`, `affinity`, `podAnnotations`, `podSecurityContext`, `securityContext`, `imagePullSecrets`
 : Standard workload knobs, empty by default.

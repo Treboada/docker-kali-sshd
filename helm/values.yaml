@@ -61,7 +61,14 @@ service:
   port: ""
   # Fixed NodePort. Leave empty to let Kubernetes allocate one.
   nodePort: ""
+  # Pinned address for type LoadBalancer, as requested from the cloud provider.
+  loadBalancerIP: ""
+  # Extra addresses the Service answers on, in addition to its cluster IP.
+  externalIPs: []
   annotations: {}
+  # Extra labels for the Service object. Do not touch the selector: the chart
+  # derives it from its own pods.
+  labels: {}
 
 podAnnotations: {}
 podSecurityContext: {}
