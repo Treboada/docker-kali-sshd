@@ -1,0 +1,62 @@
+# Default values for the kali-sshd chart.
+
+replicaCount: 1
+
+image:
+  repository: caligari/kali-sshd
+  # Defaults to Chart.appVersion when empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Root password of the container.
+#
+# Leave auth.password empty and the chart generates a random 24 character
+# password on install, stores it in the chart-owned secret and prints it in the
+# release notes (`helm get notes <release>`). Upgrades reuse the password that
+# is already in that secret.
+#
+# Set auth.password to choose it yourself, or point auth.existingSecret to a
+# secret you manage. Note that auth.password, like the generated one, ends up in
+# the Helm release history in clear text, so for anything beyond a throwaway lab
+# create the secret yourself:
+#
+#   kubectl create secret generic kali-sshd-auth \
+#     --from-literal=KALI_PASS='yourSecretPasswordHere'
+#
+auth:
+  password: ""
+  existingSecret: ""
+  secretKey: KALI_PASS
+
+# sshd port inside the container. KALI_PORT, containerPort and the Service
+# target port all derive from this value, so they cannot drift apart.
+ssh:
+  port: 10022
+
+service:
+  type: NodePort
+  # Service port. Defaults to ssh.port when empty.
+  port: ""
+  # Fixed NodePort. Leave empty to let Kubernetes allocate one.
+  nodePort: ""
+  annotations: {}
+
+podAnnotations: {}
+podSecurityContext: {}
+securityContext: {}
+
+resources: {}
+  # limits:
+  #   cpu: 500m
+  #   memory: 512Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

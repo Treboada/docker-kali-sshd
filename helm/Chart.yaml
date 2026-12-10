@@ -1,0 +1,21 @@
+apiVersion: v2
+name: kali-sshd
+description: Kali Linux container running the SSH daemon as a service
+type: application
+version: 0.1.0
+appVersion: "latest"
+kubeVersion: ">=1.23.0-0"
+home: https://github.com/Treboada/docker-kali-sshd
+sources:
+  - https://github.com/Treboada/docker-kali-sshd
+keywords:
+  - kali
+  - ssh
+  - sshd
+maintainers:
+  - name: Rafa Couto
+    email: caligari@treboada.net
+annotations:
+  artifacthub.io/images: |
+    - name: kali-sshd
+      image: docker.io/caligari/kali-sshd:latest

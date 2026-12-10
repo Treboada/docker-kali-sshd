@@ -1,0 +1,40 @@
+{{- $password := "" -}}
+{{- if not .Values.auth.existingSecret -}}
+{{- $password = include "kali-sshd.rootPassword" . -}}
+{{- end -}}
+Release {{ .Release.Name }} deployed in namespace {{ .Release.Namespace }}.
+{{ if .Values.auth.existingSecret }}
+The root password is read from the {{ include "kali-sshd.secretName" . }} secret
+you manage yourself, key {{ .Values.auth.secretKey }}.
+{{ else if .Values.auth.password }}
+The root password is the one passed in auth.password. It is stored in the
+{{ include "kali-sshd.secretName" . }} secret and kept in the Helm release
+history in clear text.
+{{ else }}
+The chart generated this root password:
+
+    {{ $password }}
+
+Keep it: it is stored in the {{ include "kali-sshd.secretName" . }} secret and
+also recorded in the release notes, in clear text. Read it again with:
+
+    helm get notes {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+Pass auth.password or auth.existingSecret to set it yourself.
+{{ end }}
+sshd listens on port {{ .Values.ssh.port }} inside the container.
+{{ if eq .Values.service.type "NodePort" }}
+Connect through the node port:
+
+  NODE_PORT=$(kubectl -n {{ .Release.Namespace }} get svc {{ include "kali-sshd.fullname" . }} -o jsonpath='{.spec.ports[0].nodePort}')
+  NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+  ssh -p "$NODE_PORT" root@"$NODE_IP"
+
+The NodePort is reachable from anything that can talk to the node, and the
+container accepts root logins by password. Expose it deliberately.
+{{ else }}
+Reach the service with a port-forward:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "kali-sshd.fullname" . }} {{ .Values.service.port | default .Values.ssh.port }}:{{ .Values.ssh.port }}
+  ssh -p {{ .Values.service.port | default .Values.ssh.port }} root@127.0.0.1
+{{ end }}
